@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="40" viewBox="0 0 196 40">
+  <title>Get from Marketplace</title>
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ff9600"/>
+      <stop offset="1" stop-color="#ff4d12"/>
+    </linearGradient>
+    <clipPath id="button">
+      <rect width="196" height="40" rx="20"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#button)">
+    <rect width="196" height="40" fill="#000"/>
+    <path fill="#f52259" d="M152 0h44v40h-40z"/>
+    <path fill="url(#accent)" d="M116 40 154 0l42 20-46 20z"/>
+  </g>
+  <text x="98" y="25" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif" font-size="14">Get from Marketplace</text>
+</svg>

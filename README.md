@@ -1,15 +1,13 @@
 # JVM Lens
 
+[![Get JVM Lens from JetBrains Marketplace](docs/images/marketplace.svg)](https://plugins.jetbrains.com/plugin/37489-jvm-lens)
+
 **See how Java collections change as you step through code in IntelliJ IDEA.**
 Pause at a breakpoint, select a local variable, and follow the references stored in the JVM. One step can turn a chain of collisions into a red-black tree or grow the array behind a list.
 
 [Examples](examples/) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-<p align="center">
-  <img src="docs/images/map.png" width="31%" alt="HashMap with nine keys in one red-black tree bin">
-  <img src="docs/images/array.png" width="31%" alt="ArrayList with a null element and two free slots">
-  <img src="docs/images/linked.png" width="31%" alt="LinkedList nodes with previous and next references">
-</p>
+![JVM Lens shows a HashMap collision chain turning into a red-black tree when a ninth key enters the same bucket.](docs/images/hashmap-chain-to-tree.gif)
 
 ## What you can inspect
 
@@ -68,4 +66,4 @@ Use a JDK 25 installation and the included Gradle wrapper. The first build downl
 
 The installer is `build/distributions/jvm-lens-0.1.0.zip`. `verifyPlugin` checks the configured IDE build. `runIde` starts a sandbox IDE for manual testing.
 
-[Release checklist](docs/RELEASING.md) · [MIT © 2026 JVM Lens contributors](LICENSE)
+[MIT © 2026 JVM Lens contributors](LICENSE)
