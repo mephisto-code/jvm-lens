@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en" data-theme="{{theme}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+    <title>JVM Lens</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #212632;
+            --muted: #606876;
+            --line: #cdd2da;
+            --key: #ffffff90;
+            --accent: #365cd5;
+            --leaf: #00856c;
+            --paused: #a45406;
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --ink: #e2e6ed;
+            --muted: #a6aebd;
+            --line: #505562;
+            --key: #ffffff09;
+            --accent: #89a9ff;
+            --leaf: #62d9b1;
+            --paused: #ffc170;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            place-items: center;
+            background: {{background}};
+            color: var(--ink);
+            font: 13px/1.5 system-ui, sans-serif;
+        }
+
+        main {
+            width: min(288px, 86vw);
+            padding: 24px 0;
+            text-align: center;
+        }
+
+        #logo {
+            width: min(188px, 100%);
+            color: var(--accent);
+        }
+
+        h1 {
+            margin: 8px 0 12px;
+            font-size: 23px;
+            letter-spacing: -.6px;
+        }
+
+        body { --status: var(--muted); }
+        body[data-state="RUNNING"] { --status: var(--leaf); }
+        body[data-state="SUSPENDED"] { --status: var(--paused); }
+
+        #status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 10px;
+            padding: 3px 10px;
+            border-radius: 16px;
+            background: color-mix(in srgb, var(--status) 10%, transparent);
+            color: var(--status);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        #status::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            background: currentColor;
+            border-radius: 50%;
+        }
+
+        [data-state="RUNNING"] #status::before {
+            border-radius: 0;
+            clip-path: polygon(0 0, 100% 50%, 0 100%);
+        }
+
+        [data-state="SUSPENDED"] #status::before {
+            border-radius: 0;
+            background: linear-gradient(to right, currentColor 38%, transparent 38% 62%, currentColor 62%);
+        }
+
+        p {
+            color: var(--muted);
+            margin: auto;
+            min-height: 3em;
+            max-width: 30ch;
+            text-wrap: balance;
+        }
+
+        h2 {
+            margin: 32px 0 6px;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
+        section { text-align: left; }
+        dl, dd { margin: 0; }
+
+        dl > div {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 4px 8px;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        dl > div:last-child { border: none; }
+        dd { color: var(--muted); overflow-wrap: anywhere; }
+
+        kbd {
+            display: inline-block;
+            padding: 1px 6px;
+            border: 1px solid var(--line);
+            border-radius: 5px;
+            background: var(--key);
+            font: 12px/1.5 ui-monospace, monospace;
+            color: var(--ink);
+        }
+
+        body[data-state="SUSPENDED"] { align-items: start; }
+        [data-state="SUSPENDED"] main {
+            width: min(1100px, 100%);
+            min-width: 0;
+            box-sizing: border-box;
+            padding: 16px;
+            text-align: left;
+        }
+        [data-state="SUSPENDED"] #logo, [data-state="SUSPENDED"] #hint { display: none; }
+        [data-state="SUSPENDED"] header {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        [data-state="SUSPENDED"] h1 { margin: 0; font-size: 16px; }
+        [data-state="SUSPENDED"] #status { margin: 0; }
+        #frame { min-width: 0; overflow-wrap: anywhere; }
+        #frame h2 { margin-top: 20px; }
+        #location, #locals { font: 13px/1.5 ui-monospace, monospace; }
+        #location {
+            display: block;
+            border-left: 3px solid var(--accent);
+            padding: 6px 9px;
+            background: color-mix(in srgb, var(--accent) 7%, transparent);
+        }
+        #message { color: var(--muted); margin: 12px 0; }
+        #message:empty { display: none; }
+        #locals { list-style: none; margin: 0; padding: 0; }
+        #locals li {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--line);
+        }
+        #locals strong { color: var(--accent); }
+        #locals small {
+            color: var(--muted);
+            font: 11px system-ui, sans-serif;
+            margin-left: 8px;
+        }
+        #locals .value { white-space: pre-wrap; color: var(--leaf); }
+        #locals .type { color: var(--muted); font-size: 12px; margin-top: 3px; }
+        #locals .runtime { color: var(--ink); }
+
+        .map-stats {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            background: color-mix(in srgb, var(--accent) 6%, transparent);
+            font: 12px/1.5 system-ui, sans-serif;
+        }
+        .map-stats dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+        .map-stats dl > div { display: block; padding: 0; border: 0; }
+        .map-stats dt, .map-stats .empty-table { color: var(--muted); }
+        .map-stats dd { color: var(--ink); font: 13px/1.6 ui-monospace, monospace; }
+        .map-stats .limits > div { display: flex; gap: 6px; align-items: baseline; }
+        .map-stats .limits dd { font-weight: 600; }
+        .map-stats progress {
+            display: block;
+            width: 100%;
+            height: 5px;
+            margin: 6px 0 10px;
+            appearance: none;
+        }
+        .map-stats progress::-webkit-progress-bar { background: var(--line); border-radius: 4px; }
+        .map-stats progress::-webkit-progress-value { background: var(--accent); border-radius: 4px; }
+        .map-stats progress[hidden] { display: none; }
+        .map-stats .empty-table { margin: 4px 0 10px; }
+        .map-stats .details { margin-top: 8px; }
+
+        @media (max-height: 490px) {
+            #logo { display: none; }
+            h1 { margin-top: 0; }
+            h2 { margin-top: 16px; }
+        }
+        /* collectionStyles */
+    </style>
+</head>
+<body>
+<main>
+    <svg id="logo" viewBox="0 0 188 108" fill="none" aria-hidden="true">
+        <defs>
+            <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+                <circle cx="4" cy="5" r="1" fill="currentColor" opacity=".35"/>
+            </pattern>
+        </defs>
+        <rect x="2" y="12" width="184" height="84" fill="url(#dots)"/>
+        <g stroke="currentColor" stroke-linecap="round">
+            <path d="M111 75 135 99" stroke-width="10"/>
+            <circle cx="85" cy="48" r="38" stroke-width="4" fill="{{background}}"/>
+            <circle cx="85" cy="48" r="34" fill="currentColor" opacity=".08"/>
+            <path d="M85 34V46H68V61 M85 46H102V61" stroke-width="3"/>
+        </g>
+        <circle cx="85" cy="32" r="7" fill="currentColor"/>
+        <circle cx="68" cy="62" r="7" fill="var(--leaf)"/>
+        <circle cx="102" cy="62" r="7" fill="var(--leaf)"/>
+    </svg>
+    <header>
+        <h1>JVM Lens</h1>
+        <div role="status" aria-atomic="true">
+            <span id="status">Connecting to the IDE…</span>
+            <p id="hint"></p>
+        </div>
+    </header>
+    <section id="frame" hidden>
+        <div id="source">
+            <h2>Selected frame</h2>
+            <code id="location"></code>
+        </div>
+        <section id="explorer" hidden aria-label="Collection inspector">
+            <div class="map-toolbar">
+                <b id="kind"></b>
+                <select id="map-choice" aria-label="Collection variable"></select>
+            </div>
+            <div id="map-summary"></div>
+            <div id="list-diagram" hidden></div>
+            <div id="map-diagram" hidden>
+                <div id="buckets">
+                    <div class="map-toolbar">
+                        <h2>Buckets</h2>
+                        <span id="occupancy"></span>
+                    </div>
+                    <div class="map-toolbar">
+                        <select id="occupied" aria-label="Jump to an occupied bucket"></select>
+                        <div class="controls">
+                            <button id="previous" aria-label="Previous buckets">‹</button>
+                            <span id="range"></span>
+                            <button id="following" aria-label="Next buckets">›</button>
+                        </div>
+                    </div>
+                    <div id="slots" aria-label="Bucket indices"></div>
+                    <div class="legend">
+                        <span>Empty</span><span class="single">Node</span>
+                        <span class="chain">Chain</span><span class="tree">Tree</span>
+                    </div>
+                </div>
+                <div class="map-toolbar">
+                    <b id="bucket-title"></b>
+                    <div id="modes" class="controls">
+                        <button id="tree-mode">Tree</button>
+                        <button id="chain-mode">next</button>
+                    </div>
+                </div>
+                <div id="diagram"></div>
+                <div id="node-info"></div>
+            </div>
+        </section>
+        <h2 id="count"></h2>
+        <div id="message" role="status"></div>
+        <ul id="locals" aria-label="Local variables"></ul>
+    </section>
+    <section aria-labelledby="shortcuts">
+        <h2 id="shortcuts">Debugger shortcuts</h2>
+        <dl>
+            <div><dt>Toggle breakpoint</dt><dd data-action="ToggleLineBreakpoint">…</dd></div>
+            <div><dt>Debug</dt><dd data-action="Debug">…</dd></div>
+            <div><dt>Step over</dt><dd data-action="StepOver">…</dd></div>
+            <div><dt>Resume</dt><dd data-action="Resume">…</dd></div>
+        </dl>
+    </section>
+</main>
+<template id="hash-map">
+    <section class="map-stats" aria-label="Hash table internals">
+        <dl class="limits">
+            <div><dt>Size</dt><dd data-field="size"></dd></div>
+            <div><dt>Threshold</dt><dd data-field="threshold"></dd></div>
+        </dl>
+        <progress aria-label="Size relative to the resize threshold" title="Size relative to the resize threshold"></progress>
+        <div class="empty-table">Table not allocated yet</div>
+        <dl class="details">
+            <div><dt>Capacity</dt><dd data-field="capacity"></dd></div>
+            <div><dt>Load factor</dt><dd data-field="loadFactor"></dd></div>
+            <div><dt>modCount</dt><dd data-field="modCount"></dd></div>
+        </dl>
+    </section>
+</template>
+<script>
+    /* listScript */
+    /* collectionScript */
+    const states = {
+        INACTIVE: ['No active session', 'Set a breakpoint and start debugging.'],
+        RUNNING: ['Running', 'Pause execution or wait for a breakpoint.'],
+        SUSPENDED: ['Paused', '']
+    };
+
+    function hashMapDetails(snapshot) {
+        const fragment = document.getElementById('hash-map').content.cloneNode(true);
+        for (const cell of fragment.querySelectorAll('[data-field]')) {
+            cell.textContent = snapshot[cell.dataset.field];
+        }
+        const progress = fragment.querySelector('progress');
+        progress.hidden = !snapshot.capacity || !snapshot.threshold;
+        if (!progress.hidden) {
+            progress.max = snapshot.threshold;
+            progress.value = snapshot.size;
+        }
+        fragment.querySelector('.empty-table').hidden = snapshot.capacity !== 0;
+        return fragment;
+    }
+
+    function variableRow({name, declaredType, runtimeType, value, argument, collection}) {
+        const row = document.createElement('li');
+        const label = document.createElement('strong');
+        label.textContent = name;
+        row.append(label);
+        if (argument) {
+            const tag = document.createElement('small');
+            tag.textContent = '(argument)';
+            row.append(tag);
+        }
+        const preview = document.createElement('span');
+        preview.className = 'value';
+        preview.textContent = runtimeType === 'java.lang.String' ? JSON.stringify(value) : value;
+        const type = document.createElement('div');
+        type.className = 'type';
+        type.textContent = declaredType;
+        if (runtimeType && runtimeType !== declaredType) {
+            const actual = document.createElement('span');
+            actual.className = 'runtime';
+            actual.textContent = runtimeType;
+            type.append(' → ', actual);
+        }
+        row.append(' = ', preview, type);
+        if (collection?.message) {
+            const note = document.createElement('div');
+            note.className = 'type';
+            note.textContent = collection.message;
+            row.append(note);
+        }
+        return row;
+    }
+
+    window.showSnapshot = ({state, location, variables, message}) => {
+        const [label, hint] = states[state];
+        document.body.dataset.state = state;
+        document.getElementById('status').textContent = label;
+        document.getElementById('hint').textContent = hint;
+        document.getElementById('frame').hidden = state !== 'SUSPENDED';
+        document.getElementById('source').hidden = !location;
+        document.getElementById('location').textContent = location;
+        document.getElementById('count').textContent = variables.length
+            ? 'Local variables (' + variables.length + ')' : 'Local variables';
+        document.getElementById('message').textContent = message;
+        showCollections(variables);
+        document.getElementById('locals').replaceChildren(...variables.map(variableRow));
+    };
+    /* pageReady */
+
+    for (const cell of document.querySelectorAll('[data-action]')) {
+        const action = cell.dataset.action;
+        const showFallback = () => cell.textContent = '—';
+        const showShortcut = shortcut => {
+            if (!shortcut) {
+                cell.textContent = 'Unassigned';
+                return;
+            }
+            const key = document.createElement('kbd');
+            key.textContent = shortcut;
+            cell.replaceChildren(key);
+        };
+        /* requestShortcut */
+    }
+</script>
+</body>
+</html>

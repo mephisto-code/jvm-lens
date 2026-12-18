@@ -1,0 +1,28 @@
+<idea-plugin>
+    <id>com.github.mephisto.jvm-lens</id>
+    <name>JVM Lens</name>
+    <vendor>JVM Lens</vendor>
+
+    <description><![CDATA[
+        Inspect Java collections at a breakpoint in IntelliJ IDEA. Select a local variable or argument
+        in the JVM Lens tool window to explore its structure in the suspended JVM.
+        <ul>
+            <li>HashMap and HashSet show buckets, collisions, linked nodes and tree bins.</li>
+            <li>TreeMap and TreeSet show the actual red-black tree, node colors and parent-child links.</li>
+            <li>ArrayList shows occupied and spare slots in the backing array.</li>
+            <li>LinkedList shows the chain of nodes with previous and next references.</li>
+        </ul>
+        The inspector reads fields through JDI without invoking application methods.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.java</depends>
+    <depends>com.intellij.modules.jcef</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow
+                id="JVM Lens"
+                anchor="right"
+                factoryClass="com.github.mephisto.jvmlens.toolwindow.JvmLensToolWindowFactory"/>
+    </extensions>
+</idea-plugin>

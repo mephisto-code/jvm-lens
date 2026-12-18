@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+.intellijPlatform/
+build/
+out/
+*.iml
+*.class
+*.log
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
